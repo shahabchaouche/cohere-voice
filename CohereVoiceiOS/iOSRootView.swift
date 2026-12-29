@@ -82,7 +82,9 @@ final class iOSSession {
             guard !recorded.isTooShort else { throw DictationError.emptySpeech }
             await metrics.mark(.encodingCompleted)
             let client = APIClient(keyProvider: KeychainAPIKeyProvider(store: keychain))
-            let transcriber = CohereTranscriptionService(client: client)
+            let transcriber = TranscriptionProviderFactory.make(
+                configuration: TranscriptionProviderConfiguration(client: client)
+            )
             await metrics.mark(.requestSent)
             let transcript = try await transcriber.transcribe(recorded)
             await metrics.mark(.transcriptionReturned)

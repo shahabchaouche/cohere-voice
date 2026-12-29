@@ -24,9 +24,11 @@ struct AppSettingsTests {
         let settings = AppSettings(store: SettingsStore(defaults: defaults))
         settings.language = .french
         settings.hotkey = .controlSpace
+        settings.transcriptionProvider = .cohere
         let reloaded = AppSettings(store: SettingsStore(defaults: defaults))
         #expect(reloaded.language == .french)
         #expect(reloaded.hotkey == .controlSpace)
+        #expect(reloaded.transcriptionProvider == .cohere)
         defaults.removePersistentDomain(forName: suiteName)
     }
 }

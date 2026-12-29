@@ -145,8 +145,10 @@ final class DictationCoordinator {
                 throw DictationError.microphonePermissionDenied
             }
             guard gen == generation else { return }
-            guard model.hasAPIKey else {
-                throw DictationError.missingAPIKey
+            if settings.transcriptionProvider.requiresAPIKey {
+                guard model.hasAPIKey else {
+                    throw DictationError.missingAPIKey
+                }
             }
 
             try await pipeline.start()
@@ -206,7 +208,10 @@ final class DictationCoordinator {
 
             let client = makeClient()
             let language = settings.language.rawValue
-            let transcriber = CohereTranscriptionService(client: client) { language }
+            let transcriber = TranscriptionProviderFactory.make(
+                id: settings.transcriptionProvider,
+                configuration: TranscriptionProviderConfiguration(client: client) { language }
+            )
             await metrics.mark(.requestSent)
             let transcript = try await transcriber.transcribe(recorded)
             guard gen == generation else { return }

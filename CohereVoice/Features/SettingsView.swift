@@ -86,8 +86,16 @@ struct SettingsView: View {
                     }
                 }
                 Hairline()
+                settingsMenu("Transcription model", value: coordinator.settings.transcriptionProvider.displayName) {
+                    ForEach(TranscriptionProviderFactory.available) { provider in
+                        Button(provider.displayName) {
+                            coordinator.settings.transcriptionProvider = provider
+                        }
+                    }
+                }
+                Hairline()
                 settingsMenu("Transcription language", value: coordinator.settings.language.displayName) {
-                    ForEach(TranscriptionLanguage.allCases) { language in
+                    ForEach(coordinator.settings.transcriptionProvider.supportedLanguages) { language in
                         Button(language.displayName) {
                             coordinator.settings.language = language
                         }

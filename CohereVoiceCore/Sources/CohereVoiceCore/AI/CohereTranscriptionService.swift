@@ -1,6 +1,10 @@
 import Foundation
 
-public struct CohereTranscriptionService: TranscriptionService {
+public struct CohereTranscriptionService: TranscriptionProvider {
+    public var id: TranscriptionProviderID { .cohere }
+    public var displayName: String { id.displayName }
+    public var modelIdentifier: String { id.modelIdentifier }
+
     private let client: APIClient
     private let language: @Sendable () -> String
 

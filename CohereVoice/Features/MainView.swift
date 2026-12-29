@@ -21,7 +21,7 @@ struct MainView: View {
 
             HStack {
                 menuField("Transcribe", value: coordinator.settings.language.displayName) {
-                    ForEach(TranscriptionLanguage.allCases) { language in
+                    ForEach(coordinator.settings.transcriptionProvider.supportedLanguages) { language in
                         Button(language.displayName) {
                             coordinator.settings.language = language
                         }
@@ -62,7 +62,7 @@ struct MainView: View {
             }
             .buttonStyle(InkButtonStyle(kind: isRecording ? .live : .prominent))
             .focusEffectDisabled()
-            .disabled(!coordinator.microphoneGranted || !coordinator.model.hasAPIKey)
+            .disabled(!coordinator.microphoneGranted || (coordinator.settings.transcriptionProvider.requiresAPIKey && !coordinator.model.hasAPIKey))
 
             Toggle("Clean up transcript", isOn: Bindable(coordinator.settings).rewriteEnabled)
                 .toggleStyle(InkToggleStyle())

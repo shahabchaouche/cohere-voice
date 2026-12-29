@@ -18,7 +18,7 @@ An unofficial macOS and iOS client for Cohere's models. Not affiliated with Cohe
 
 ## How it's built
 
-The Mac app is Swift 6 and SwiftUI. Shared logic lives in `CohereVoiceCore`, a Swift package with no AppKit dependency, so the same transcription path runs on iOS.
+The Mac app is Swift 6 and SwiftUI. Shared logic lives in `CohereVoiceCore`, a Swift package with no AppKit dependency, so the same transcription path runs on iOS. Dictation calls a `TranscriptionProvider` rather than a vendor service; Cohere Transcribe is the only implemented provider.
 
 There are no third-party code or build-tool dependencies. Multipart uploads, WAV encoding, Keychain access, and voice activity detection are implemented in the repo. The checked-in Xcode project is the source of truth for the app targets; `CohereVoiceCore` is a local Swift package.
 
@@ -45,7 +45,9 @@ The iPhone app records in-app and lets you copy or share the text. A global shor
                                     │
                                     ▼
                          ┌─────────────────────┐
-                         │ Cohere Transcribe   │
+                         │ Transcription       │
+                         │ Provider            │
+                         │ (Cohere Transcribe) │
                          └──────────┬──────────┘
                                     │
                                Raw Transcript
@@ -105,6 +107,7 @@ Open **Settings → API** and paste a Cohere API key (stored in Keychain). Grant
 - Carbon `RegisterEventHotKey` claims one chord and consumes it. A 50 ms modifier-flag poll covers Carbon occasionally dropping the key-up. An earlier active `CGEvent` tap was removed after it stalled the keyboard (see [docs/decisions.md](docs/decisions.md)).
 - Insertion tries Accessibility `kAXSelectedTextAttribute` first. Slack and Cursor fall back to a transient clipboard paste, then the previous clipboard is restored.
 - The pipeline, networking, and metrics are actors. UI state is one `@Observable` `@MainActor` model.
+- Transcription goes through `TranscriptionProvider`. Add a model by implementing that protocol, adding a `TranscriptionProviderID` case, and registering it in `TranscriptionProviderFactory`.
 - Route changes finish the current take instead of leaving the recorder stuck.
 - If transcription succeeds but rewriting fails, the raw transcript is used for insertion. Insertion can still fail separately.
 

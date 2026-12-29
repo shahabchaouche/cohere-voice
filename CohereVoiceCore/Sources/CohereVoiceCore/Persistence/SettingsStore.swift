@@ -10,6 +10,7 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     public var hasCompletedOnboarding: Bool
     public var rewriteEnabled: Bool
     public var includeSelectedTextInRewrite: Bool
+    public var transcriptionProvider: String
 
     public var shouldCaptureSelectedText: Bool {
         rewriteEnabled && includeSelectedTextInRewrite
@@ -24,7 +25,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         dictionaryTerms: [],
         hasCompletedOnboarding: false,
         rewriteEnabled: true,
-        includeSelectedTextInRewrite: false
+        includeSelectedTextInRewrite: false,
+        transcriptionProvider: TranscriptionProviderID.default.rawValue
     )
 
     public init(
@@ -36,7 +38,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         dictionaryTerms: [String],
         hasCompletedOnboarding: Bool,
         rewriteEnabled: Bool = true,
-        includeSelectedTextInRewrite: Bool = false
+        includeSelectedTextInRewrite: Bool = false,
+        transcriptionProvider: String = TranscriptionProviderID.default.rawValue
     ) {
         self.mode = mode
         self.hotkey = hotkey
@@ -47,10 +50,11 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.rewriteEnabled = rewriteEnabled
         self.includeSelectedTextInRewrite = includeSelectedTextInRewrite
+        self.transcriptionProvider = transcriptionProvider
     }
 
     private enum CodingKeys: String, CodingKey {
-        case mode, hotkey, language, historyEnabled, saveRecordings, dictionaryTerms, hasCompletedOnboarding, rewriteEnabled, includeSelectedTextInRewrite
+        case mode, hotkey, language, historyEnabled, saveRecordings, dictionaryTerms, hasCompletedOnboarding, rewriteEnabled, includeSelectedTextInRewrite, transcriptionProvider
     }
 
     public init(from decoder: Decoder) throws {
@@ -64,6 +68,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         hasCompletedOnboarding = try container.decode(Bool.self, forKey: .hasCompletedOnboarding)
         rewriteEnabled = try container.decodeIfPresent(Bool.self, forKey: .rewriteEnabled) ?? true
         includeSelectedTextInRewrite = try container.decodeIfPresent(Bool.self, forKey: .includeSelectedTextInRewrite) ?? false
+        transcriptionProvider = try container.decodeIfPresent(String.self, forKey: .transcriptionProvider)
+            ?? TranscriptionProviderID.default.rawValue
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -77,6 +83,7 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         try container.encode(hasCompletedOnboarding, forKey: .hasCompletedOnboarding)
         try container.encode(rewriteEnabled, forKey: .rewriteEnabled)
         try container.encode(includeSelectedTextInRewrite, forKey: .includeSelectedTextInRewrite)
+        try container.encode(transcriptionProvider, forKey: .transcriptionProvider)
     }
 }
 
