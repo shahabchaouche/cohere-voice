@@ -24,6 +24,11 @@ final class AppSettings {
         set { preferences.language = newValue.rawValue }
     }
 
+    var transcriptionProvider: TranscriptionProviderID {
+        get { TranscriptionProviderID.from(stored: preferences.transcriptionProvider) }
+        set { preferences.transcriptionProvider = newValue.rawValue }
+    }
+
     var historyEnabled: Bool {
         get { preferences.historyEnabled }
         set { preferences.historyEnabled = newValue }

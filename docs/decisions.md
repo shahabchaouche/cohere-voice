@@ -26,6 +26,10 @@ All session code is behind `#if os(iOS)`; macOS uses `AVAudioEngine` alone.
 
 Transcribe requires an explicit language and does no auto-detect; Command rewrites. If transcription succeeds but the rewrite fails, the raw transcript is used for insertion. Transcription and insertion can still fail separately.
 
+## Transcription provider adapter
+
+Dictation depends on `TranscriptionProvider`, not `CohereTranscriptionService`. `TranscriptionProviderFactory` currently builds only Cohere Transcribe (`cohere-transcribe-03-2026`) with the same required language, errors, and cleanup flow. Settings stores the selected provider id and lists the implemented catalog, which is Cohere only. A later model plugs in by implementing the protocol, adding an id, and registering it in the factory. A benchmark runner can reuse the same factory and `modelIdentifier`; that UI is not part of this adapter.
+
 ## Selected-text context requires opt-in
 
 The macOS app uses the active app name and saved dictionary terms when rewriting. Text selected in another app may be sensitive, so a separate Settings toggle controls whether up to 400 selected characters are read and sent with the rewrite prompt. The toggle defaults off for new and existing users; turning off rewriting also prevents selection capture.

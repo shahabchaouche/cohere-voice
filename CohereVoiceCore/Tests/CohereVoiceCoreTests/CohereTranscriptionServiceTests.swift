@@ -63,4 +63,26 @@ struct CohereTranscriptionServiceTests {
             #expect(body.contains(CohereModels.transcribe))
         }
     }
+
+    @Test func factoryCoherePathKeepsLanguageAndModel() async throws {
+        try await withIsolatedMockNetwork {
+            MockURLProtocol.reset()
+            MockURLProtocol.queue = [.success((200, Data(#"{"text":"bonjour"}"#.utf8)))]
+            let client = APIClient(
+                keyProvider: StaticKeyProvider(),
+                session: MockURLProtocol.makeSession()
+            )
+            let provider = TranscriptionProviderFactory.make(
+                id: .cohere,
+                configuration: TranscriptionProviderConfiguration(client: client) { "fr" }
+            )
+            let transcript = try await provider.transcribe(sampleAudio())
+            #expect(transcript.text == "bonjour")
+            #expect(provider.modelIdentifier == CohereModels.transcribe)
+            let request = try #require(MockURLProtocol.requests.first)
+            let body = String(decoding: MockURLProtocol.body(of: request), as: UTF8.self)
+            #expect(body.contains("fr"))
+            #expect(body.contains(CohereModels.transcribe))
+        }
+    }
 }
