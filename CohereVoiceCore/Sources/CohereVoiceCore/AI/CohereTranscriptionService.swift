@@ -1,22 +1,28 @@
 import Foundation
 
 public struct CohereTranscriptionService: TranscriptionProvider {
-    public var id: TranscriptionProviderID { .cohere }
-    public var displayName: String { id.displayName }
-    public var modelIdentifier: String { id.modelIdentifier }
+    public var id: TranscriptionProviderID { providerID }
+    public var displayName: String { providerID.displayName }
+    public var modelIdentifier: String { providerID.modelIdentifier }
 
     private let client: APIClient
+    private let providerID: TranscriptionProviderID
     private let language: @Sendable () -> String
 
-    public init(client: APIClient, language: @escaping @Sendable () -> String = { "en" }) {
+    public init(
+        client: APIClient,
+        providerID: TranscriptionProviderID = .cohere,
+        language: @escaping @Sendable () -> String = { "en" }
+    ) {
         self.client = client
+        self.providerID = providerID
         self.language = language
     }
 
     public func transcribe(_ audio: RecordedAudio) async throws -> Transcript {
         var form = MultipartForm()
-        form.addField(name: "model", value: CohereModels.transcribe)
-        form.addField(name: "language", value: language())
+        form.addField(name: "model", value: providerID.modelIdentifier)
+        form.addField(name: "language", value: providerID.resolvedLanguageCode(language()))
         form.addFile(name: "file", filename: "audio.wav", mimeType: "audio/wav", data: audio.wavData)
 
         let request = APIRequest(

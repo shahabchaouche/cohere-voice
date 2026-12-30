@@ -207,7 +207,7 @@ final class DictationCoordinator {
             overlay.show(message: "Transcribing…")
 
             let client = makeClient()
-            let language = settings.language.rawValue
+            let language = settings.transcriptionProvider.resolvedLanguageCode(settings.language.rawValue)
             let transcriber = TranscriptionProviderFactory.make(
                 id: settings.transcriptionProvider,
                 configuration: TranscriptionProviderConfiguration(client: client) { language }
@@ -323,7 +323,7 @@ final class DictationCoordinator {
             includeSelectedText: settings.shouldCaptureSelectedText,
             mode: settings.mode,
             dictionaryTerms: settings.dictionaryTerms,
-            language: settings.language.rawValue
+            language: settings.transcriptionProvider.resolvedLanguageCode(settings.language.rawValue)
         )
     }
 

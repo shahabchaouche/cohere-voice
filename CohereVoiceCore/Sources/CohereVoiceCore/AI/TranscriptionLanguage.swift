@@ -1,4 +1,5 @@
-/// Languages Cohere Transcribe accepts (`language` is required; no auto-detect).
+/// Languages Cohere Transcribe accepts. `language` is required on every request.
+/// `auto` is valid only for Transcribe 2 and newer models.
 public enum TranscriptionLanguage: String, CaseIterable, Identifiable, Sendable, Codable {
     case english = "en"
     case german = "de"
@@ -14,8 +15,12 @@ public enum TranscriptionLanguage: String, CaseIterable, Identifiable, Sendable,
     case arabic = "ar"
     case japanese = "ja"
     case korean = "ko"
+    case auto = "auto"
 
     public var id: String { rawValue }
+
+    /// The 14 ISO-639-1 languages both Cohere Transcribe models accept.
+    public static let explicitCases: [TranscriptionLanguage] = allCases.filter { $0 != .auto }
 
     public var displayName: String {
         switch self {
@@ -33,6 +38,7 @@ public enum TranscriptionLanguage: String, CaseIterable, Identifiable, Sendable,
         case .arabic: "Arabic"
         case .japanese: "Japanese"
         case .korean: "Korean"
+        case .auto: "Auto-detect"
         }
     }
 

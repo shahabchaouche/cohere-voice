@@ -30,9 +30,15 @@ public enum PromptBuilder {
         }
 
         let language = TranscriptionLanguage.from(stored: context.language)
-        parts.append(
-            "The transcript is in \(language.displayName). Keep the rewritten output in \(language.displayName). Do not translate."
-        )
+        if language == .auto {
+            parts.append(
+                "Keep the rewritten output in the same language as the transcript. Do not translate."
+            )
+        } else {
+            parts.append(
+                "The transcript is in \(language.displayName). Keep the rewritten output in \(language.displayName). Do not translate."
+            )
+        }
 
         parts.append("Output ONLY the rewritten text. No preamble, no quotes, no explanations.")
         return parts.joined(separator: "\n\n")

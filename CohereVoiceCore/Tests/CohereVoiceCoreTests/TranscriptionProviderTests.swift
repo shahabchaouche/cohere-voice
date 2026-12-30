@@ -15,20 +15,34 @@ struct TranscriptionProviderTests {
         RecordedAudio(wavData: Data([1, 2]), duration: 1, didDetectSpeech: true)
     }
 
-    @Test func catalogListsOnlyCohere() {
-        #expect(TranscriptionProviderFactory.available == [.cohere])
-        #expect(TranscriptionProviderID.allCases == [.cohere])
+    @Test func catalogListsBothCohereModelsAndDefaultsToTranscribe() {
+        #expect(TranscriptionProviderFactory.available == [.cohere, .cohereTranscribe2])
+        #expect(TranscriptionProviderID.allCases == [.cohere, .cohereTranscribe2])
         #expect(TranscriptionProviderID.default == .cohere)
         #expect(TranscriptionProviderID.cohere.displayName == "Cohere Transcribe")
-        #expect(TranscriptionProviderID.cohere.modelIdentifier == CohereModels.transcribe)
+        #expect(TranscriptionProviderID.cohere.modelIdentifier == "cohere-transcribe-03-2026")
+        #expect(TranscriptionProviderID.cohereTranscribe2.displayName == "Cohere Transcribe 2")
+        #expect(TranscriptionProviderID.cohereTranscribe2.modelIdentifier == "cohere-transcribe-2.0")
         #expect(TranscriptionProviderID.cohere.requiresAPIKey)
-        #expect(TranscriptionProviderID.cohere.supportedLanguages == TranscriptionLanguage.allCases)
+        #expect(TranscriptionProviderID.cohereTranscribe2.requiresAPIKey)
+        #expect(TranscriptionProviderID.cohere.supportedLanguages == TranscriptionLanguage.explicitCases)
+        #expect(TranscriptionProviderID.cohereTranscribe2.supportedLanguages == TranscriptionLanguage.explicitCases + [.auto])
+        #expect(!TranscriptionProviderID.cohere.supportsAutomaticLanguageDetection)
+        #expect(TranscriptionProviderID.cohereTranscribe2.supportsAutomaticLanguageDetection)
     }
 
     @Test func unknownStoredProviderFallsBackToCohere() {
         #expect(TranscriptionProviderID.from(stored: "whisper") == .cohere)
         #expect(TranscriptionProviderID.from(stored: "") == .cohere)
         #expect(TranscriptionProviderID.from(stored: "cohere") == .cohere)
+        #expect(TranscriptionProviderID.from(stored: "cohereTranscribe2") == .cohereTranscribe2)
+    }
+
+    @Test func firstGenerationModelRejectsAutoLanguage() {
+        #expect(TranscriptionProviderID.cohere.resolvedLanguageCode("auto") == "en")
+        #expect(TranscriptionProviderID.cohere.resolvedLanguageCode("fr") == "fr")
+        #expect(TranscriptionProviderID.cohereTranscribe2.resolvedLanguageCode("auto") == "auto")
+        #expect(TranscriptionProviderID.cohereTranscribe2.resolvedLanguageCode("fr") == "fr")
     }
 
     @Test func factoryBuildsCohereProvider() {
@@ -38,6 +52,16 @@ struct TranscriptionProviderTests {
         #expect(provider.id == .cohere)
         #expect(provider.displayName == "Cohere Transcribe")
         #expect(provider.modelIdentifier == CohereModels.transcribe)
+    }
+
+    @Test func factoryBuildsTranscribe2Provider() {
+        let provider = TranscriptionProviderFactory.make(
+            id: .cohereTranscribe2,
+            configuration: TranscriptionProviderConfiguration(client: makeClient())
+        )
+        #expect(provider.id == .cohereTranscribe2)
+        #expect(provider.displayName == "Cohere Transcribe 2")
+        #expect(provider.modelIdentifier == CohereModels.transcribe2)
     }
 
     @Test func dictationCanTranscribeThroughTheProviderInterface() async throws {
@@ -55,6 +79,62 @@ struct TranscriptionProviderTests {
             let body = String(decoding: MockURLProtocol.body(of: request), as: UTF8.self)
             #expect(body.contains("fr"))
             #expect(body.contains(CohereModels.transcribe))
+            #expect(!body.contains(CohereModels.transcribe2))
+        }
+    }
+
+    @Test func transcribe2SendsDocumentedModelAndAutoLanguage() async throws {
+        try await withIsolatedMockNetwork {
+            MockURLProtocol.reset()
+            MockURLProtocol.queue = [.success((200, Data(#"{"text":"bonjour"}"#.utf8)))]
+            let provider = TranscriptionProviderFactory.make(
+                id: .cohereTranscribe2,
+                configuration: TranscriptionProviderConfiguration(client: makeClient()) { "auto" }
+            )
+            let transcript = try await provider.transcribe(sampleAudio())
+            #expect(transcript.text == "bonjour")
+            let request = try #require(MockURLProtocol.requests.first)
+            #expect(request.url?.path == "/v2/audio/transcriptions")
+            let body = String(decoding: MockURLProtocol.body(of: request), as: UTF8.self)
+            #expect(body.contains("name=\"model\""))
+            #expect(body.contains("cohere-transcribe-2.0"))
+            #expect(body.contains("name=\"language\""))
+            #expect(body.contains("auto"))
+            #expect(!body.contains("transcript_mode"))
+            #expect(!body.contains("verbose_json"))
+            #expect(!body.contains("cohere-transcribe-03-2026"))
+        }
+    }
+
+    @Test func transcribe2StillAcceptsAnExplicitLanguage() async throws {
+        try await withIsolatedMockNetwork {
+            MockURLProtocol.reset()
+            MockURLProtocol.queue = [.success((200, Data(#"{"text":"bonjour"}"#.utf8)))]
+            let provider = TranscriptionProviderFactory.make(
+                id: .cohereTranscribe2,
+                configuration: TranscriptionProviderConfiguration(client: makeClient()) { "fr" }
+            )
+            _ = try await provider.transcribe(sampleAudio())
+            let body = String(decoding: MockURLProtocol.body(of: try #require(MockURLProtocol.requests.first)), as: UTF8.self)
+            #expect(body.contains("cohere-transcribe-2.0"))
+            #expect(body.contains("fr"))
+            #expect(!body.contains("auto"))
+        }
+    }
+
+    @Test func firstGenerationRequestNeverSendsAuto() async throws {
+        try await withIsolatedMockNetwork {
+            MockURLProtocol.reset()
+            MockURLProtocol.queue = [.success((200, Data(#"{"text":"hello"}"#.utf8)))]
+            let provider = TranscriptionProviderFactory.make(
+                id: .cohere,
+                configuration: TranscriptionProviderConfiguration(client: makeClient()) { "auto" }
+            )
+            _ = try await provider.transcribe(sampleAudio())
+            let body = String(decoding: MockURLProtocol.body(of: try #require(MockURLProtocol.requests.first)), as: UTF8.self)
+            #expect(body.contains("cohere-transcribe-03-2026"))
+            #expect(body.contains("en"))
+            #expect(!body.contains("auto"))
         }
     }
 

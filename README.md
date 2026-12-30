@@ -8,8 +8,8 @@ An unofficial macOS and iOS client for Cohere's models. Not affiliated with Cohe
 
 - Hold-to-talk global shortcut (⌥ Space default; ⌃ Space, ⌘ ⇧ Space; Fn optional) via Carbon `RegisterEventHotKey` — claims one chord instead of a system-wide tap
 - `AVAudioEngine` capture with a native-format tap, RMS metering, energy-based voice activity detection, silence trim, and 16 kHz mono WAV encoding
-- Cohere Transcribe (`cohere-transcribe-03-2026`) and Command (`command-a-plus-05-2026`)
-- 14 Cohere Transcribe languages; the rewrite stays in the spoken language
+- Cohere Transcribe (`cohere-transcribe-03-2026`, default) or Transcribe 2 (`cohere-transcribe-2.0`), plus Command (`command-a-plus-05-2026`)
+- 14 Cohere Transcribe languages; Transcribe 2 can also auto-detect. The rewrite stays in the spoken language
 - Standard, Developer, and Raw rewrite modes
 - Active-app formatting hints (Slack, Mail, Xcode, Cursor, browsers)
 - Accessibility insertion, with a clipboard fallback for Electron apps
@@ -18,7 +18,7 @@ An unofficial macOS and iOS client for Cohere's models. Not affiliated with Cohe
 
 ## How it's built
 
-The Mac app is Swift 6 and SwiftUI. Shared logic lives in `CohereVoiceCore`, a Swift package with no AppKit dependency, so the same transcription path runs on iOS. Dictation calls a `TranscriptionProvider` rather than a vendor service; Cohere Transcribe is the only implemented provider.
+The Mac app is Swift 6 and SwiftUI. Shared logic lives in `CohereVoiceCore`, a Swift package with no AppKit dependency, so the same transcription path runs on iOS. Dictation calls a `TranscriptionProvider` rather than a vendor service. Settings can select Cohere Transcribe or Transcribe 2; the first-generation model remains the default.
 
 There are no third-party code or build-tool dependencies. Multipart uploads, WAV encoding, Keychain access, and voice activity detection are implemented in the repo. The checked-in Xcode project is the source of truth for the app targets; `CohereVoiceCore` is a local Swift package.
 
@@ -47,7 +47,7 @@ The iPhone app records in-app and lets you copy or share the text. A global shor
                          ┌─────────────────────┐
                          │ Transcription       │
                          │ Provider            │
-                         │ (Cohere Transcribe) │
+                         │ Transcribe / 2      │
                          └──────────┬──────────┘
                                     │
                                Raw Transcript

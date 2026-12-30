@@ -55,7 +55,16 @@ struct PromptBuilderTests {
 
     @Test func unknownLanguageCodeFallsBackToEnglish() {
         #expect(TranscriptionLanguage.from(stored: "xx") == .english)
-        #expect(TranscriptionLanguage.allCases.count == 14)
+        #expect(TranscriptionLanguage.from(stored: "auto") == .auto)
+        #expect(TranscriptionLanguage.explicitCases.count == 14)
+        #expect(TranscriptionLanguage.allCases.count == 15)
+    }
+
+    @Test func autoDetectKeepsRewriteInTheTranscriptLanguage() {
+        let prompt = PromptBuilder.systemPrompt(context: DictationContext(mode: .standard, language: "auto"))
+        #expect(prompt.contains("same language as the transcript"))
+        #expect(prompt.contains("Do not translate"))
+        #expect(!prompt.contains("The transcript is in Auto-detect"))
     }
 
     @Test func selectedTextIsLimitedTo400Characters() {

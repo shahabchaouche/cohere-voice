@@ -31,4 +31,19 @@ struct AppSettingsTests {
         #expect(reloaded.transcriptionProvider == .cohere)
         defaults.removePersistentDomain(forName: suiteName)
     }
+
+    @Test func transcribe2CanPersistAutoDetectAndFallsBackOnTheOlderModel() {
+        let suiteName = "test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        let settings = AppSettings(store: SettingsStore(defaults: defaults))
+        settings.transcriptionProvider = .cohereTranscribe2
+        settings.language = .auto
+        let reloaded = AppSettings(store: SettingsStore(defaults: defaults))
+        #expect(reloaded.transcriptionProvider == .cohereTranscribe2)
+        #expect(reloaded.language == .auto)
+        reloaded.transcriptionProvider = .cohere
+        #expect(reloaded.language == .english)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
 }
