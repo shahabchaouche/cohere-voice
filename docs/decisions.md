@@ -24,11 +24,11 @@ All session code is behind `#if os(iOS)`; macOS uses `AVAudioEngine` alone.
 
 ## Two models, not one
 
-Transcribe requires an explicit language and does no auto-detect; Command rewrites. If transcription succeeds but the rewrite fails, the raw transcript is used for insertion. Transcription and insertion can still fail separately.
+Transcribe requires an explicit language; Command rewrites. If transcription succeeds but the rewrite fails, the raw transcript is used for insertion. Transcription and insertion can still fail separately.
 
 ## Transcription provider adapter
 
-Dictation depends on `TranscriptionProvider`, not `CohereTranscriptionService`. `TranscriptionProviderFactory` currently builds only Cohere Transcribe (`cohere-transcribe-03-2026`) with the same required language, errors, and cleanup flow. Settings stores the selected provider id and lists the implemented catalog, which is Cohere only. A later model plugs in by implementing the protocol, adding an id, and registering it in the factory. A benchmark runner can reuse the same factory and `modelIdentifier`; that UI is not part of this adapter.
+Dictation depends on `TranscriptionProvider`, not `CohereTranscriptionService`. `TranscriptionProviderFactory` builds Cohere Transcribe (`cohere-transcribe-03-2026`, the default) or Cohere Transcribe 2 (`cohere-transcribe-2.0`). Both use `POST /v2/audio/transcriptions` and require a `language` field. Transcribe 2 may send `language=auto`; the first-generation model still needs an ISO-639-1 code and rejects `auto`. Settings stores the selected provider id and lists both models. Existing installs stay on `cohere-transcribe-03-2026`. Transcribe 2 requests keep the default JSON text response and verbatim transcript mode so Command cleanup is unchanged. A later model plugs in by implementing the protocol, adding an id, and registering it in the factory. A benchmark runner can reuse the same factory and `modelIdentifier`; that UI is not part of this adapter.
 
 ## Selected-text context requires opt-in
 

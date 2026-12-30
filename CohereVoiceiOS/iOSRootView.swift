@@ -12,16 +12,21 @@ final class iOSSession {
     var raw = ""
     var processed = ""
     var error: String?
+    var transcriptionProvider: TranscriptionProviderID = .default
 
     private let pipeline = DefaultAudioPipeline()
     private let keychain = KeychainStore(service: "com.shahab.coherevoice.ios")
     private let metrics = MetricsCollector()
+    private let settingsStore = SettingsStore()
 
     func loadKey() async {
         defer {
             keyLoaded = true
             status = "Ready"
         }
+        transcriptionProvider = TranscriptionProviderID.from(
+            stored: settingsStore.load().transcriptionProvider
+        )
         do {
             let storedKey = try await keychain.loadAPIKey() ?? ""
             if apiKey.isEmpty {
@@ -30,6 +35,13 @@ final class iOSSession {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+
+    func selectProvider(_ provider: TranscriptionProviderID) {
+        transcriptionProvider = provider
+        var preferences = settingsStore.load()
+        preferences.transcriptionProvider = provider.rawValue
+        settingsStore.save(preferences)
     }
 
     func saveKey() async {
@@ -82,8 +94,10 @@ final class iOSSession {
             guard !recorded.isTooShort else { throw DictationError.emptySpeech }
             await metrics.mark(.encodingCompleted)
             let client = APIClient(keyProvider: KeychainAPIKeyProvider(store: keychain))
+            let language = transcriptionProvider.supportsAutomaticLanguageDetection ? "auto" : "en"
             let transcriber = TranscriptionProviderFactory.make(
-                configuration: TranscriptionProviderConfiguration(client: client)
+                id: transcriptionProvider,
+                configuration: TranscriptionProviderConfiguration(client: client) { language }
             )
             await metrics.mark(.requestSent)
             let transcript = try await transcriber.transcribe(recorded)
@@ -92,7 +106,10 @@ final class iOSSession {
             let processor = FallbackTranscriptProcessor(primary: CohereTranscriptProcessor(client: client))
             let result = try await processor.process(
                 transcript: transcript,
-                context: DictationContext(mode: .standard)
+                context: DictationContext(
+                    mode: .standard,
+                    language: transcriptionProvider.supportsAutomaticLanguageDetection ? "auto" : "en"
+                )
             )
             await metrics.mark(.rewriteReturned)
             processed = result.text
@@ -134,6 +151,23 @@ struct iOSRootView: View {
                             .frame(height: 48)
                             .buttonStyle(.plain)
                             .disabled(!session.keyLoaded)
+                    }
+                }
+
+                section("Transcription model") {
+                    GroupedCard {
+                        ForEach(Array(TranscriptionProviderFactory.available.enumerated()), id: \.element.id) { index, provider in
+                            if index > 0 { Hairline() }
+                            Button(provider.displayName) {
+                                session.selectProvider(provider)
+                            }
+                            .font(CVFont.label)
+                            .foregroundStyle(session.transcriptionProvider == provider ? CVColor.ink : CVColor.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .frame(height: 48)
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
 

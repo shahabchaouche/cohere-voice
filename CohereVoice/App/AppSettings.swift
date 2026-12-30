@@ -20,13 +20,24 @@ final class AppSettings {
     }
 
     var language: TranscriptionLanguage {
-        get { TranscriptionLanguage.from(stored: preferences.language) }
+        get {
+            let stored = TranscriptionLanguage.from(stored: preferences.language)
+            if transcriptionProvider.supportedLanguages.contains(stored) {
+                return stored
+            }
+            return .english
+        }
         set { preferences.language = newValue.rawValue }
     }
 
     var transcriptionProvider: TranscriptionProviderID {
         get { TranscriptionProviderID.from(stored: preferences.transcriptionProvider) }
-        set { preferences.transcriptionProvider = newValue.rawValue }
+        set {
+            preferences.transcriptionProvider = newValue.rawValue
+            if !newValue.supportedLanguages.contains(TranscriptionLanguage.from(stored: preferences.language)) {
+                preferences.language = TranscriptionLanguage.english.rawValue
+            }
+        }
     }
 
     var historyEnabled: Bool {

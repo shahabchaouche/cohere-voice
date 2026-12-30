@@ -7,6 +7,7 @@ import Foundation
 /// runner all select providers through this id.
 public enum TranscriptionProviderID: String, CaseIterable, Identifiable, Sendable, Codable {
     case cohere
+    case cohereTranscribe2
 
     public var id: String { rawValue }
 
@@ -15,6 +16,7 @@ public enum TranscriptionProviderID: String, CaseIterable, Identifiable, Sendabl
     public var displayName: String {
         switch self {
         case .cohere: "Cohere Transcribe"
+        case .cohereTranscribe2: "Cohere Transcribe 2"
         }
     }
 
@@ -23,19 +25,39 @@ public enum TranscriptionProviderID: String, CaseIterable, Identifiable, Sendabl
     public var modelIdentifier: String {
         switch self {
         case .cohere: CohereModels.transcribe
+        case .cohereTranscribe2: CohereModels.transcribe2
         }
     }
 
     public var requiresAPIKey: Bool {
         switch self {
-        case .cohere: true
+        case .cohere, .cohereTranscribe2: true
+        }
+    }
+
+    public var supportsAutomaticLanguageDetection: Bool {
+        switch self {
+        case .cohere: false
+        case .cohereTranscribe2: true
         }
     }
 
     public var supportedLanguages: [TranscriptionLanguage] {
-        switch self {
-        case .cohere: TranscriptionLanguage.allCases
+        if supportsAutomaticLanguageDetection {
+            TranscriptionLanguage.explicitCases + [.auto]
+        } else {
+            TranscriptionLanguage.explicitCases
         }
+    }
+
+    /// Language code sent to the transcription API. Transcribe 2 may use
+    /// `auto`; the first-generation model always needs an ISO-639-1 code.
+    public func resolvedLanguageCode(_ stored: String) -> String {
+        let language = TranscriptionLanguage.from(stored: stored)
+        if supportedLanguages.contains(language) {
+            return language.rawValue
+        }
+        return TranscriptionLanguage.english.rawValue
     }
 
     public static func from(stored: String) -> TranscriptionProviderID {
@@ -66,8 +88,7 @@ public struct TranscriptionProviderConfiguration: Sendable {
     }
 }
 
-/// Builds the selected transcription provider. Cohere Transcribe is the only
-/// implemented backend in this change.
+/// Builds the selected transcription provider.
 public enum TranscriptionProviderFactory: Sendable {
     public static var available: [TranscriptionProviderID] {
         TranscriptionProviderID.allCases
@@ -78,9 +99,10 @@ public enum TranscriptionProviderFactory: Sendable {
         configuration: TranscriptionProviderConfiguration
     ) -> any TranscriptionProvider {
         switch id {
-        case .cohere:
+        case .cohere, .cohereTranscribe2:
             CohereTranscriptionService(
                 client: configuration.client,
+                providerID: id,
                 language: configuration.language
             )
         }
